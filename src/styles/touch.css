@@ -47,7 +47,8 @@ summary,
 .pick-list button:active {
   background: var(--brand-soft);
 }
-.quick a:active {
+.quick a:active,
+.lookup-link:active {
   transform: scale(0.97);
 }
 .tabbar a:active {

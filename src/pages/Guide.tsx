@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { Barriers } from '../components/Barriers';
 import { Segmented } from '../components/ui';
 import { formatInt } from '../lib/format';
 import { setParams, useRoute } from '../lib/router';
@@ -138,30 +139,7 @@ export function Guide({ meta }: { meta: Meta }) {
         </section>
       ))}
 
-      {exam === 'yks' && (
-        <section className="topic">
-          <div>
-            <h2>Başarı sırası şartları</h2>
-            <p>Bu bölümleri tercih edebilmek için ilgili puan türünde belirtilen sıranın içinde olman gerekir (2026).</p>
-          </div>
-          <table className="data-table">
-            <tbody>
-              {[
-                ['Tıp', 50000],
-                ['Diş hekimliği', 80000],
-                ['Hukuk, eczacılık', 100000],
-                ['Mimarlık', 250000],
-                ['Mühendislik ve öğretmenlik programları', 300000],
-              ].map(([name, rank]) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  <td>ilk {formatInt(rank as number)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+      {exam === 'yks' && <Barriers />}
 
       <section className="topic method" id="yontem">
         <div>

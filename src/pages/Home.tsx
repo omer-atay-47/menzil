@@ -1,5 +1,6 @@
 import { ArrowRight, Calculator, ListOrdered, School as SchoolIcon, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Barriers } from '../components/Barriers';
 import { RankRidge } from '../components/RankRidge';
 import { Loading, NumberInput, Segmented } from '../components/ui';
 import { programStatus, schoolStatus } from '../lib/chance';
@@ -26,14 +27,6 @@ export function Home({ meta }: { meta: Meta }) {
   return (
     <>
       <nav className="quick" aria-label="Neler yapabilirsin?">
-        <a className="quick-lookup" href="#/sorgula">
-          <strong>Bir bölüm kaç puanla kapattı?</strong>
-          <span>
-            <Search size={19} aria-hidden />
-            Üniversite adını yaz
-            <ArrowRight size={19} aria-hidden />
-          </span>
-        </a>
         <ul>
           <li>
             <a href="#/hesapla">
@@ -73,6 +66,12 @@ export function Home({ meta }: { meta: Meta }) {
         </div>
         {exam === 'yks' ? <YksHero meta={meta} /> : <LgsHero meta={meta} />}
       </section>
+      <a className="lookup-link" href="#/sorgula">
+        <Search size={19} aria-hidden />
+        Bir bölüm kaç puanla kapattı?
+        <ArrowRight size={19} aria-hidden />
+      </a>
+      <Barriers />
     </>
   );
 }

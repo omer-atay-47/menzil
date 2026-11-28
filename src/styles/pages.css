@@ -340,44 +340,12 @@ main > section > .muted {
 
 /* ── Ana sayfa: neler yapabilirsin ──────────────────────── */
 .quick {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 12px;
   margin-bottom: 20px;
 }
 .quick a {
   border-radius: var(--radius);
   text-decoration: none;
   transition: transform 0.12s ease-out;
-}
-.quick-lookup {
-  display: grid;
-  align-content: center;
-  gap: 14px;
-  padding: 20px;
-  background: var(--brand);
-  color: var(--brand-ink);
-}
-.quick-lookup strong {
-  font-family: var(--display);
-  font-size: 1.35rem;
-  font-weight: 750;
-  line-height: 1.15;
-}
-.quick-lookup span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font-weight: 600;
-}
-.quick-lookup span svg:last-child {
-  margin-left: auto;
-  color: var(--brand);
 }
 .quick ul {
   display: grid;
@@ -415,14 +383,32 @@ main > section > .muted {
 .quick li small {
   color: var(--ink-3);
 }
-@media (hover: hover) and (pointer: fine) {
-  .quick a:hover {
-    transform: translateY(-2px);
-  }
+/* Taban sorgulamaya giden sade bağlantı */
+.lookup-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 16px 24px;
+  padding: 15px 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.12s ease-out;
 }
-@media (max-width: 860px) {
-  .quick {
-    grid-template-columns: minmax(0, 1fr);
+.lookup-link svg {
+  flex: none;
+  color: var(--brand);
+}
+.lookup-link svg:last-child {
+  margin-left: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .quick a:hover,
+  .lookup-link:hover {
+    transform: translateY(-2px);
   }
 }
 @media (max-width: 560px) {
@@ -1141,6 +1127,10 @@ main > section > .muted {
 input:checked + .bubble {
   background: var(--you);
   color: var(--you-ink);
+}
+/* "ilk 100.000" dar ekranda bölünmesin */
+.topic .data-table td {
+  white-space: nowrap;
 }
 .method dl {
   margin: 0;
