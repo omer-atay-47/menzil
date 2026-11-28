@@ -78,12 +78,17 @@ Yerleşme garantisi değildir.
 ## Veri
 
 Veriler 28 Kasım 2026'da derlendi: 21.491 üniversite programı, 228 üniversite, 3.180 lise seçeneği.
+Lise 2024 taban puanları 29 Kasım 2026'da değiştirildi: ilk kaynaktaki değerler yanlıştı. Yeni değerler
+resmî İstanbul verisi ve 22 Temmuz 2024 İstanbul ve Ordu listeleriyle karşılaştırıldı. Eşleştirilemeyen
+okullarda 2024 puanı boştur. 2024 yüzdelik dilimleri değişmedi; puanlarla tam tutarlı olmadıkları için
+2024 LGS dilim tahmini öteki yıllardan daha kabadır.
 
 | Veri | Kaynak |
 | --- | --- |
 | Tabanlar, sıralar, kontenjan, koşullar, son yerleşen netleri | [YÖK Atlas](https://yokatlas.yok.gov.tr/) |
 | Test istatistikleri ve puan dağılımı | [ÖSYM](https://www.osym.gov.tr/) |
-| Lise taban puanı ve yüzdelik dilimleri | [inekle.com](https://inekle.com/blog/lgs-lise-taban-puanlari-2026-2027-il-il-liste/) (üçüncü taraf; MEB e-Okul ile doğrulandığını belirtiyor) |
+| Lise taban puanı (2023, 2025, 2026), yüzdelik dilim ve kontenjan | [inekle.com](https://inekle.com/blog/lgs-lise-taban-puanlari-2026-2027-il-il-liste/) (üçüncü taraf; MEB e-Okul ile doğrulandığını belirtiyor) |
+| Lise 2024 taban puanı | [lgs-taban-puanlar](https://github.com/muhammerozturk55/lgs-taban-puanlar) (üçüncü taraf; lisans belirtilmemiş) |
 | Pansiyon ve cinsiyet bilgisi | [acik-veri](https://github.com/hasakguldev/acik-veri), Hasan Akgül, CC BY 4.0 |
 
 Veriler kaynaklarına aittir; bu depo onlar üzerinde bir kullanım hakkı vermez. Bir kaynak kendi verisinin

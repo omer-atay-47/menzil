@@ -185,6 +185,15 @@ describe('veri dosyaları', () => {
     expect(schools.byId.size).toBe(schools.schools.length);
     expect(uni.programs.filter((p) => !(p.group && p.uni && p.city && p.type))).toEqual([]);
   });
+  // 22 Temmuz 2024 ilk yerleştirme listesindeki değerler; eski kaynaktaki yanlış puanlar geri gelmesin
+  it('2024 lise tabanları yayımlanan listeyle aynıdır', () => {
+    const base = (district: string, name: string) =>
+      schools.schools.find((s) => s.city === 'Ordu' && s.district === district && s.name === name)?.scores[
+        meta.years.indexOf(2024)
+      ];
+    expect(base('Altınordu', 'Ordu Fen Lisesi')).toBe(460.0375);
+    expect(base('Fatsa', 'Fatsa Fen Lisesi')).toBe(439.0621);
+  });
   it('üniversite adında şehir tekrar etmez', () => {
     expect(uni.programs.filter((p) => p.uni.endsWith(`(${p.city})`))).toEqual([]);
   });

@@ -185,7 +185,11 @@ export function Guide({ meta }: { meta: Meta }) {
             <a href="https://inekle.com/blog/lgs-lise-taban-puanlari-2026-2027-il-il-liste/" target="_blank" rel="noreferrer">
               inekle.com il tabloları
             </a>{' '}
-            (MEB e-Okul verisinden derlendiği belirtiliyor). Pansiyon ve cinsiyet bilgisi:{' '}
+            (MEB e-Okul verisinden derlendiği belirtiliyor). 2024 taban puanları:{' '}
+            <a href="https://github.com/muhammerozturk55/lgs-taban-puanlar" target="_blank" rel="noreferrer">
+              lgs-taban-puanlar
+            </a>{' '}
+            (eşleştirilemeyen okullarda boş). Pansiyon ve cinsiyet bilgisi:{' '}
             <a href="https://github.com/hasakguldev/acik-veri" target="_blank" rel="noreferrer">acik-veri</a>, Hasan Akgül,
             CC BY 4.0.
           </dd>

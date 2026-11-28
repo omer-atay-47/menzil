@@ -1,6 +1,6 @@
 """Ham veriyi uygulamanın okuduğu sıkıştırılmış JSON dosyalarına dönüştürür.
 
-Girdi : data-raw/{yokatlas,netler,lise,lise-ek}.json
+Girdi : data-raw/{yokatlas,netler,lise,lise-ek,lise-2024}.json
 Çıktı : public/data/{meta,uni,uni-net,lise}.json
 Kullanım:  python scripts/build_data.py
 """
@@ -305,8 +305,49 @@ def simple(text):
     return re.sub(r"[^a-z0-9]", "", tr_lower(text).translate(str.maketrans("çğıöşüâî", "cgiosuai")))
 
 
+class Scores2024:
+    """İlk kaynağın yanlış 2024 puanlarının yerine geçen puanları satır satır bulur.
+
+    Bir satır ancak öteki yılların puanları çelişmiyorsa eşleşir; emin olunamayan okulun
+    2024 puanı boş bırakılır, yanlış olan eski değere dönülmez.
+    """
+
+    def __init__(self, rows):
+        self.by_name, self.by_score = collections.defaultdict(list), collections.defaultdict(list)
+        for r in rows:
+            self.by_name[(simple(r["il"]), simple(r["ilce"]), simple(r["okul"]), simple(r["dil"]))].append(r)
+            if r["puan"]["2025"]:
+                self.by_score[(simple(r["il"]), simple(r["dil"]), round(r["puan"]["2025"], 3))].append(r)
+
+    @staticmethod
+    def agreement(row, known):
+        """(uyuşan yıl sayısı, çelişen yıl sayısı)"""
+        pairs = [(score, row["puan"][year]) for year, score in known.items() if score and row["puan"][year]]
+        same = sum(abs(a - b) < 0.002 for a, b in pairs)
+        return same, len(pairs) - same
+
+    def find(self, city, district, name, language, field, known):
+        named = self.by_name.get((simple(city), simple(district), simple(name), simple(language)), [])
+        rated = [(self.agreement(r, known), simple(r["alan"]) == simple(field), r) for r in named]
+        good = [x for x in rated if x[0][0] and not x[0][1]]
+        if good:
+            return max(good, key=lambda x: (x[0][0], x[1]))[2]["puan"]["2024"] or 0
+        same_field = [x for x in rated if x[1] and not x[0][1]]
+        if len(same_field) == 1:
+            return same_field[0][2]["puan"]["2024"] or 0
+        # Adı farklı yazılmış okul: aynı il ve dilde 2025 puanı birebir olan satırlar tek değer veriyorsa
+        if known["2025"]:
+            pool = self.by_score.get((simple(city), simple(language), round(known["2025"], 3)), [])
+            values = {r["puan"]["2024"] for r in pool if not self.agreement(r, known)[1]}
+            if len(values) == 1:
+                return values.pop() or 0
+        return 0
+
+
 def build_schools():
     rows = read("lise.json")
+    scores_2024 = Scores2024(read("lise-2024.json"))
+    found_2024 = 0
     extra = collections.defaultdict(list)
     for s in read("lise-ek.json"):
         extra[(simple(s["city"]), simple(s["school"]))].append(s)
@@ -327,6 +368,11 @@ def build_schools():
         for year, quota, score, pct in zip(*columns):
             by_year[int(year)] = (int(number(quota)), round(number(score), 4), number(pct))
         values = [by_year.get(y, (0, 0, 0)) for y in YEARS]
+        known = {str(y): values[YEARS.index(y)][1] for y in (2025, 2023)}
+        corrected = round(scores_2024.find(city, district, name, language, field, known), 4)
+        found_2024 += bool(corrected)
+        quota, _, percentile = values[YEARS.index(2024)]
+        values[YEARS.index(2024)] = (quota, corrected, percentile)
         for year, (_, score, pct) in zip(YEARS, values):
             if score and pct:
                 curve_points[year].append((score, pct))
@@ -358,6 +404,7 @@ def build_schools():
         ])
 
     print(f"  pansiyon/cinsiyet eşleşmesi: {matched}/{len(rows)}")
+    print(f"  2024 puanı bulunan satır: {found_2024}/{len(rows)}")
     curves = {}
     for year in YEARS:
         curve = score_curve(curve_points[year], step=2.0, window=4.0)
