@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data-raw/
+__pycache__/
+*.log
+.claude/
+dist-artifact/

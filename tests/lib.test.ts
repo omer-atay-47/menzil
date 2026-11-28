@@ -1,0 +1,172 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { programStatus, schoolStatus, trendOf } from '../src/lib/chance';
+import { scoreAtValue, valueAtScore } from '../src/lib/curves';
+import { decodeSchools, decodeUni } from '../src/lib/data';
+import { toCsv } from '../src/lib/export';
+import { cost } from '../src/lib/filters';
+import { parseNumber } from '../src/lib/format';
+import { computeLgs, computeYks, netOf, type Answers } from '../src/lib/scoring';
+import { fold, matches } from '../src/lib/text';
+import { SCORE_TYPES, type Meta, type Program, type School } from '../src/lib/types';
+
+// Testler gerçek veri dosyalarıyla çalışır: veri yeniden üretilince de denetlenmiş olur.
+const read = (name: string) =>
+  JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), 'utf-8'));
+const meta: Meta = read('meta.json');
+const uni = decodeUni(read('uni.json'));
+const schools = decodeSchools(read('lise.json'));
+
+const answers = (nets: Record<string, number>): Answers =>
+  Object.fromEntries(Object.entries(nets).map(([id, n]) => [id, { correct: String(n), wrong: '' }]));
+
+const SAMPLE = answers({ tytTrk: 32, tytSos: 14, tytMat: 28, tytFen: 13, aytMat: 29, aytFiz: 9 });
+
+describe('net', () => {
+  it('YKS’de dört, LGS’de üç yanlış bir doğruyu götürür', () => {
+    expect(netOf({ correct: '30', wrong: '8' }, 40, 4)).toBe(28);
+    expect(netOf({ correct: '15', wrong: '3' }, 20, 3)).toBe(14);
+  });
+  it('soru sayısını aşan girişi kırpar', () => {
+    expect(netOf({ correct: '50', wrong: '9' }, 40, 4)).toBe(40);
+    expect(netOf(undefined, 40, 4)).toBe(0);
+  });
+});
+
+describe('YKS hesabı', () => {
+  it('Türkçe ve matematik neti yoksa puan hesaplamaz', () => {
+    expect(computeYks(meta, 2026, answers({ tytSos: 15, tytFen: 12 }), 80, false)).toEqual([]);
+  });
+
+  it('yalnız girilen testlerin puan türlerini verir', () => {
+    expect(computeYks(meta, 2026, SAMPLE, null, false).map((r) => r.type)).toEqual(['SAY', 'EA', 'TYT']);
+  });
+
+  it('diploma notunu okul puanı olarak ekler; önceki yerleşmede yarıya indirir', () => {
+    const without = computeYks(meta, 2026, SAMPLE, null, false)[0];
+    const full = computeYks(meta, 2026, SAMPLE, 85.4, false)[0];
+    const half = computeYks(meta, 2026, SAMPLE, 85.4, true)[0];
+    expect(full.placement - without.placement).toBeCloseTo(85.4 * 0.6, 6);
+    expect(half.placement - without.placement).toBeCloseTo(85.4 * 0.3, 6);
+    expect(full.rank).toBeLessThan(half.rank);
+    expect(half.rank).toBeLessThan(without.rank);
+  });
+
+  it('tam netle her yıl 500’e yaklaşır ve beş puan türü de hesaplanır', () => {
+    const all = answers({
+      tytTrk: 40, tytSos: 20, tytMat: 40, tytFen: 20,
+      aytMat: 40, aytFiz: 14, aytKim: 13, aytBio: 13,
+      aytTde: 24, aytTrh1: 10, aytCog1: 6,
+      aytTrh2: 11, aytCog2: 11, aytFel: 12, aytDin: 6,
+      ydt: 80,
+    });
+    for (const year of meta.years) {
+      const results = computeYks(meta, year, all, 100, false);
+      expect(results.map((r) => r.type)).toEqual([...SCORE_TYPES]);
+      for (const r of results) {
+        expect(r.raw, `${year} ${r.type}`).toBeGreaterThan(480);
+        expect(r.raw).toBeLessThanOrEqual(500);
+        expect(r.rank).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+});
+
+describe('LGS hesabı', () => {
+  it('giriş yoksa sonuç yok, tam doğruda 500’e yakın', () => {
+    expect(computeLgs(meta, {})).toBeNull();
+    const full = computeLgs(meta, answers({ tur: 20, ink: 10, din: 10, dil: 10, mat: 20, fen: 20 }))!;
+    expect(full).toBeGreaterThan(492);
+    expect(full).toBeLessThanOrEqual(500);
+  });
+});
+
+describe('puan ve sıra eğrileri', () => {
+  it('puan yükseldikçe sıra hiçbir zaman kötüleşmez', () => {
+    for (const year of meta.years) {
+      for (const type of SCORE_TYPES) {
+        const curve = meta.yks.rankCurves[year][type];
+        for (let i = 1; i < curve.length; i++) {
+          expect(curve[i][0], `${year} ${type}`).toBeGreaterThan(curve[i - 1][0]);
+          expect(curve[i][1], `${year} ${type}`).toBeLessThanOrEqual(curve[i - 1][1]);
+        }
+      }
+    }
+  });
+
+  it('sıradan puana ve geri dönüş tutarlıdır', () => {
+    const curve = meta.yks.rankCurves[2026].SAY;
+    for (const rank of [1000, 20000, 85000, 250000]) {
+      expect(valueAtScore(curve, scoreAtValue(curve, rank)) / rank).toBeCloseTo(1, 2);
+    }
+  });
+
+  it('eğri dışındaki değerleri uçlara sabitler', () => {
+    const curve: [number, number][] = [
+      [200, 1000],
+      [400, 10],
+    ];
+    expect(valueAtScore(curve, 50)).toBe(1000);
+    expect(valueAtScore(curve, 600)).toBe(10);
+    expect(scoreAtValue(curve, 5000)).toBe(200);
+    expect(scoreAtValue(curve, 1)).toBe(400);
+  });
+});
+
+describe('durum ve eğilim', () => {
+  const program = (base: number, barrier = 0) => ({ ranks: [base, 0, 0, 0], barrier }) as unknown as Program;
+
+  it('sırayı geçen yılın tabanıyla karşılaştırır', () => {
+    expect(programStatus(program(100000), 70000)).toBe('rahat');
+    expect(programStatus(program(100000), 95000)).toBe('yetiyor');
+    expect(programStatus(program(100000), 110000)).toBe('sinirda');
+    expect(programStatus(program(100000), 130000)).toBe('zor');
+    expect(programStatus(program(0), 5000)).toBe('veriyok');
+  });
+  it('başarı sırası şartı her şeyden önce gelir', () => {
+    expect(programStatus(program(60000, 50000), 55000)).toBe('baraj');
+  });
+  it('lise durumunu yüzdelik dilimle belirler', () => {
+    const school = { percentiles: [4, 0, 0, 0] } as unknown as School;
+    expect(schoolStatus(school, 3)).toBe('rahat');
+    expect(schoolStatus(school, 6)).toBe('zor');
+  });
+  it('taban sırası küçülüyorsa zorlaşıyor der', () => {
+    expect(trendOf([50000, 80000, 90000])).toBe('yukseliyor');
+    expect(trendOf([90000, 60000, 50000])).toBe('dusuyor');
+    expect(trendOf([50000, 0, 0])).toBeNull();
+  });
+});
+
+describe('veri dosyaları', () => {
+  it('programlar ve okullar eksiksiz çözülür', () => {
+    expect(uni.programs.length).toBeGreaterThan(20000);
+    expect(uni.byCode.size).toBe(uni.programs.length);
+    expect(schools.schools.length).toBeGreaterThan(3000);
+    expect(schools.byId.size).toBe(schools.schools.length);
+    expect(uni.programs.filter((p) => !(p.group && p.uni && p.city && p.type))).toEqual([]);
+  });
+  it('üniversite adında şehir tekrar etmez', () => {
+    expect(uni.programs.filter((p) => p.uni.endsWith(`(${p.city})`))).toEqual([]);
+  });
+  it('devletin ücretli programlarını ücretsiz saymaz', () => {
+    const paid = uni.programs.filter((p) => p.uniType === 'DEVLET' && p.scholarship.startsWith('%'));
+    expect(paid.length).toBeGreaterThan(0);
+    expect(paid.every((p) => cost(p) > 0)).toBe(true);
+  });
+});
+
+describe('metin, sayı ve dışa aktarma', () => {
+  it('Türkçe karakter farkı aramayı engellemez', () => {
+    expect(fold('IŞIK İzmir')).toBe('isik izmir');
+    expect(matches(fold('Bilgisayar Mühendisliği İzmir'), 'muhendis IZMİR')).toBe(true);
+  });
+  it('Türkçe yazılmış sayıları okur', () => {
+    expect(parseNumber('1.234', { integerOnly: true })).toBe(1234);
+    expect(parseNumber('405,30')).toBe(405.3);
+    expect(parseNumber('abc')).toBeNull();
+  });
+  it('CSV’de formül enjeksiyonunu engeller, sayıları bozmaz', () => {
+    expect(toCsv([['=1+1', -2.5, 'a;b']])).toContain(`'=1+1;-2,5;"a;b"`);
+  });
+});

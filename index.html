@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="YKS sıralamana göre üniversite bölümlerini, LGS yüzdelik dilimine göre liseleri bul. Netlerinden puan ve sıralama hesapla." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f8" data-scheme="light" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1027" data-scheme="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Menzil" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Menzil: puanın nereye uzanıyor?</title>
+    <script>
+      // Seçilen tema, ilk boyamadan önce uygulanır.
+      try {
+        const theme = JSON.parse(localStorage.getItem('menzil') || '{}').theme;
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+          const color = theme === 'light' ? '#eef1f8' : '#0c1027';
+          document.querySelectorAll('meta[name="theme-color"]').forEach((tag) => (tag.content = color));
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
