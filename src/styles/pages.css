@@ -179,7 +179,6 @@ main > section > .muted {
   justify-items: start;
   gap: 14px;
 }
-.hero-choices,
 .hero-pair {
   display: flex;
   flex-wrap: wrap;
@@ -329,38 +328,242 @@ main > section > .muted {
   font-size: 0.75rem;
 }
 
-.paths ul {
-  margin-top: 12px;
-  border-top: 1px solid var(--line-2);
-}
-.paths a {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+.hero-label {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
-  padding: 20px 8px;
-  border-bottom: 1px solid var(--line-2);
-  color: var(--ink);
+  justify-content: space-between;
+  gap: 0 16px;
+  width: min(100%, 300px);
+  margin-bottom: -10px;
+}
+
+/* ── Ana sayfa: neler yapabilirsin ──────────────────────── */
+.quick {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.quick a {
+  border-radius: var(--radius);
   text-decoration: none;
+  transition: transform 0.12s ease-out;
+}
+.quick-lookup {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.quick-lookup strong {
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 750;
+  line-height: 1.15;
+}
+.quick-lookup span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.quick-lookup span svg:last-child {
+  margin-left: auto;
+  color: var(--brand);
+}
+.quick ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.quick li {
+  display: grid;
+}
+.quick li a {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 6px;
+  padding: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.quick li svg {
+  box-sizing: content-box;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.quick li strong {
+  font-family: var(--display);
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+.quick li small {
+  color: var(--ink-3);
 }
 @media (hover: hover) and (pointer: fine) {
-  .paths a:hover {
-    background: var(--surface);
+  .quick a:hover {
+    transform: translateY(-2px);
   }
 }
-.paths a > svg:first-child {
-  color: var(--brand);
-  width: 28px;
-  height: 28px;
+@media (max-width: 860px) {
+  .quick {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.paths a span {
-  color: var(--ink-2);
+@media (max-width: 560px) {
+  .quick ul {
+    gap: 8px;
+  }
+  .quick li a {
+    justify-items: center;
+    padding: 12px 6px;
+    text-align: center;
+  }
+  .quick li strong {
+    font-size: 0.9rem;
+  }
+  .quick li small {
+    display: none;
+  }
 }
-.paths strong {
-  display: block;
-  color: var(--ink);
+
+@media (max-width: 360px) {
+  .hero .segmented button {
+    padding-inline: 11px;
+  }
+}
+
+/* ── Taban sorgulama ────────────────────────────────────── */
+.lookup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 720px;
+  margin-inline: auto;
+}
+.lookup .search {
+  flex: none;
+  min-height: 56px;
+}
+.lookup-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.pick-list {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.pick-list li + li {
+  border-top: 1px solid var(--line);
+}
+.pick-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 11px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pick-list button:hover {
+    background: var(--surface-2);
+  }
+}
+.pick-list button:focus-visible {
+  outline-offset: -3px;
+}
+.pick-list span {
+  display: grid;
+  min-width: 0;
+}
+.pick-list small {
+  color: var(--ink-3);
+}
+.pick-list svg {
+  color: var(--ink-3);
+}
+.pick-list .pick-score {
+  flex: none;
+  justify-items: end;
+}
+.pick-score strong {
   font-family: var(--display);
-  font-size: 1.2rem;
+  font-size: 1.15rem;
+}
+.answer {
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 4vw, 28px);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.answer header {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.answer-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+  margin: 0;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+}
+.answer-main dt {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.answer-main dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 1.6rem + 3vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.answer-you {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lookup section {
+  display: grid;
+  gap: 10px;
+}
+.lookup section .muted {
+  font-size: 0.82rem;
 }
 
 /* ── Arama sayfaları ────────────────────────────────────── */

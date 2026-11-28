@@ -6,6 +6,7 @@ import { decodeSchools, decodeUni } from '../src/lib/data';
 import { toCsv } from '../src/lib/export';
 import { cost } from '../src/lib/filters';
 import { parseNumber } from '../src/lib/format';
+import { findUniversities, indexUniversities, inYear, latestBase } from '../src/lib/lookup';
 import { computeLgs, computeYks, netOf, type Answers } from '../src/lib/scoring';
 import { fold, matches } from '../src/lib/text';
 import { SCORE_TYPES, type Meta, type Program, type School } from '../src/lib/types';
@@ -135,6 +136,44 @@ describe('durum ve eğilim', () => {
     expect(trendOf([50000, 80000, 90000])).toBe('yukseliyor');
     expect(trendOf([90000, 60000, 50000])).toBe('dusuyor');
     expect(trendOf([50000, 0, 0])).toBeNull();
+  });
+});
+
+describe('taban sorgulama', () => {
+  const index = indexUniversities(uni.programs);
+  const first = (query: string) => findUniversities(index, query)[0]?.name;
+
+  it('her üniversiteyi ve programı bir kez listeler', () => {
+    expect(index.length).toBe(uni.universities.length);
+    expect(index.reduce((sum, entry) => sum + entry.programs.length, 0)).toBe(uni.programs.length);
+  });
+
+  it('Türkçe harf, kısaltma ve “üniversitesi” sözü aramayı engellemez', () => {
+    expect(first('bogazici universitesi')).toBe('Boğaziçi Üniversitesi');
+    expect(first('ODTÜ')).toBe('Orta Doğu Teknik Üniversitesi');
+    expect(first('itü')).toBe('İstanbul Teknik Üniversitesi');
+    expect(first('ytü')).toBe('Yıldız Teknik Üniversitesi');
+    expect(first('deü')).toBe('Dokuz Eylül Üniversitesi');
+    expect(first('çomü')).toBe('Çanakkale Onsekiz Mart Üniversitesi');
+  });
+
+  it('adı uyanları yalnız şehri uyanlardan önce sıralar; boş sorgu boş döner', () => {
+    const found = findUniversities(index, 'ankara').map((entry) => entry.name);
+    expect(found[0].startsWith('Ankara')).toBe(true);
+    expect(found).toContain('Hacettepe Üniversitesi');
+    expect(findUniversities(index, '  ')).toEqual([]);
+    expect(findUniversities(index, 'üniversitesi')).toEqual([]);
+    expect(findUniversities(index, 'qqqq')).toEqual([]);
+  });
+
+  it('taban oluşan en yeni yılı bulur', () => {
+    expect(latestBase({ scores: [500, 490, 0, 0] } as Program)).toBe(0);
+    expect(latestBase({ scores: [0, 0, 410, 400] } as Program)).toBe(2);
+    expect(latestBase({ scores: [0, 0, 0, 0] } as Program)).toBe(-1);
+  });
+
+  it('yıla uygun eki yazar', () => {
+    expect([2023, 2024, 2025, 2026].map(inYear)).toEqual(['2023’te', '2024’te', '2025’te', '2026’da']);
   });
 });
 

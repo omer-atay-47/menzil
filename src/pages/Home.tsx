@@ -1,9 +1,6 @@
-import { ArrowRight, Calculator, ListOrdered, School as SchoolIcon } from 'lucide-react';
+import { ArrowRight, Calculator, ListOrdered, School as SchoolIcon, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { ProgramDrawer } from '../components/ProgramDrawer';
-import { ProgramRow } from '../components/ProgramRow';
 import { RankRidge } from '../components/RankRidge';
-import { SchoolRow, SchoolDrawer } from '../components/school';
 import { Loading, NumberInput, Segmented } from '../components/ui';
 import { programStatus, schoolStatus } from '../lib/chance';
 import { scoreAtValue, valueAtScore } from '../lib/curves';
@@ -11,7 +8,7 @@ import { loadSchools, loadUni, useResource } from '../lib/data';
 import { formatInt, formatPct, formatScore } from '../lib/format';
 import { navigate } from '../lib/router';
 import { setLgs, setRank, setYks, useStore } from '../lib/store';
-import { SCORE_TYPES, TYPE_LABEL, type Meta, type Program, type School, type ScoreType } from '../lib/types';
+import { SCORE_TYPES, TYPE_LABEL, type Meta, type ScoreType } from '../lib/types';
 
 /** İlk açılışta grafiğin boş görünmemesi için örnek sıralar */
 const EXAMPLE: Record<ScoreType, number> = { SAY: 45000, EA: 60000, SÖZ: 30000, DİL: 15000, TYT: 250000 };
@@ -28,6 +25,39 @@ export function Home({ meta }: { meta: Meta }) {
   const [exam, setExam] = useState<'yks' | 'lgs'>('yks');
   return (
     <>
+      <nav className="quick" aria-label="Neler yapabilirsin?">
+        <a className="quick-lookup" href="#/sorgula">
+          <strong>Bir bölüm kaç puanla kapattı?</strong>
+          <span>
+            <Search size={19} aria-hidden />
+            Üniversite adını yaz
+            <ArrowRight size={19} aria-hidden />
+          </span>
+        </a>
+        <ul>
+          <li>
+            <a href="#/hesapla">
+              <Calculator aria-hidden />
+              <strong>Puan hesapla</strong>
+              <small>Netlerinden, 4 yıl için</small>
+            </a>
+          </li>
+          <li>
+            <a href="#/lise">
+              <SchoolIcon aria-hidden />
+              <strong>Lise ara</strong>
+              <small>{formatInt(meta.counts.schools)} seçenek</small>
+            </a>
+          </li>
+          <li>
+            <a href="#/listem">
+              <ListOrdered aria-hidden />
+              <strong>Tercih listem</strong>
+              <small>Sırala ve denetle</small>
+            </a>
+          </li>
+        </ul>
+      </nav>
       <section className="hero">
         <div className="hero-top">
           <h1>Puanın nereye uzanıyor?</h1>
@@ -42,42 +72,6 @@ export function Home({ meta }: { meta: Meta }) {
           />
         </div>
         {exam === 'yks' ? <YksHero meta={meta} /> : <LgsHero meta={meta} />}
-      </section>
-      {exam === 'yks' ? <YksEdge meta={meta} /> : <LgsEdge meta={meta} />}
-      <section className="paths">
-        <h2>Başka ne yapabilirsin?</h2>
-        <ul>
-          <li>
-            <a href="#/hesapla">
-              <Calculator aria-hidden />
-              <span>
-                <strong>Netlerinden puan hesapla</strong>
-                Aynı netlerin 2023, 2024, 2025 ve 2026’da kaçıncı sıraya denk geldiğini gör.
-              </span>
-              <ArrowRight aria-hidden />
-            </a>
-          </li>
-          <li>
-            <a href="#/lise">
-              <SchoolIcon aria-hidden />
-              <span>
-                <strong>{formatInt(meta.counts.schools)} lise seçeneğinde ara</strong>
-                İl, ilçe, okul türü, yabancı dil ve pansiyona göre süz.
-              </span>
-              <ArrowRight aria-hidden />
-            </a>
-          </li>
-          <li>
-            <a href="#/listem">
-              <ListOrdered aria-hidden />
-              <span>
-                <strong>Tercih listeni sırala ve denetle</strong>
-                Riskli sıralamaları gösterir, çıktısını alabilirsin.
-              </span>
-              <ArrowRight aria-hidden />
-            </a>
-          </li>
-        </ul>
       </section>
     </>
   );
@@ -108,22 +102,17 @@ function YksHero({ meta }: { meta: Meta }) {
     <>
       <div className="hero-controls">
         <div className="hero-fields">
-          <div className="hero-choices">
-            <Segmented
-              label="Puan türü"
-              value={type}
-              onChange={(value) => setYks({ type: value })}
-              options={SCORE_TYPES.map((t) => ({ value: t, label: t }))}
-            />
-            <Segmented
-              label="Ne gireceksin?"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: 'rank', label: 'Başarı sıram' },
-                { value: 'score', label: 'Yerleştirme puanım' },
-              ]}
-            />
+          <Segmented
+            label="Puan türü"
+            value={type}
+            onChange={(value) => setYks({ type: value })}
+            options={SCORE_TYPES.map((t) => ({ value: t, label: t }))}
+          />
+          <div className="hero-label">
+            <span className="field-label">{mode === 'rank' ? 'Başarı sıran' : 'Yerleştirme puanın'}</span>
+            <button type="button" className="link-button" onClick={() => setMode(mode === 'rank' ? 'score' : 'rank')}>
+              {mode === 'rank' ? 'Puan gireceğim' : 'Sıra gireceğim'}
+            </button>
           </div>
           {mode === 'rank' ? (
             <NumberInput
@@ -283,78 +272,3 @@ function LgsHero({ meta }: { meta: Meta }) {
 }
 
 const round = (value: number) => Math.round(value * 100) / 100;
-
-function YksEdge({ meta }: { meta: Meta }) {
-  const type = useStore((s) => s.yks.type);
-  const rank = useStore((s) => s.yks.ranks[type]);
-  const uni = useResource(loadUni);
-  const [open, setOpen] = useState<Program | null>(null);
-
-  // Her bölümden en çok bir program: tabanı kullanıcının sırasına en yakın olanlar
-  const edge = useMemo(() => {
-    if (!uni.data) return [];
-    const mine = rank ?? EXAMPLE[type];
-    const seen = new Set<string>();
-    return uni.data.programs
-      .filter((p) => p.type === type && p.ranks[0] >= mine && p.uniType !== 'KKTC' && p.uniType !== 'YURTDIŞI' && !p.special)
-      .sort((a, b) => a.ranks[0] - b.ranks[0])
-      .filter((p) => !seen.has(p.group) && !!seen.add(p.group))
-      .slice(0, 6);
-  }, [uni.data, type, rank]);
-
-  if (!uni.data || !edge.length) return null;
-  return (
-    <section>
-      <h2>Menzilinin ucundakiler</h2>
-      <p className="muted">
-        Tabanı {rank ? 'senin sırana' : 'örnek sıraya'} en yakın olup hâlâ yetişebildiğin, her biri farklı bir bölümden
-        programlar.
-      </p>
-      <ul className="rows">
-        {edge.map((p) => (
-          <ProgramRow key={p.code} program={p} rank={rank ?? EXAMPLE[type]} onOpen={setOpen} />
-        ))}
-      </ul>
-      {open && (
-        <ProgramDrawer
-          program={open}
-          data={uni.data}
-          meta={meta}
-          rank={rank ?? null}
-          onOpen={setOpen}
-          onClose={() => setOpen(null)}
-        />
-      )}
-    </section>
-  );
-}
-
-function LgsEdge({ meta }: { meta: Meta }) {
-  const percentile = useStore((s) => s.lgs.percentile);
-  const schools = useResource(loadSchools);
-  const [open, setOpen] = useState<School | null>(null);
-  const edge = useMemo(() => {
-    if (!schools.data) return [];
-    const mine = percentile ?? 10;
-    return schools.data.schools
-      .filter((s) => s.percentiles[0] >= mine)
-      .sort((a, b) => a.percentiles[0] - b.percentiles[0])
-      .slice(0, 6);
-  }, [schools.data, percentile]);
-  if (!edge.length) return null;
-  return (
-    <section>
-      <h2>Menzilinin ucundakiler</h2>
-      <p className="muted">
-        Tabanı {percentile ? 'senin dilimine' : 'örnek dilime'} en yakın olup yetişebildiğin okullar. İline göre süzmek için
-        lise ekranını kullan.
-      </p>
-      <ul className="rows">
-        {edge.map((s) => (
-          <SchoolRow key={s.id} school={s} percentile={percentile ?? 10} onOpen={setOpen} />
-        ))}
-      </ul>
-      {open && <SchoolDrawer school={open} meta={meta} percentile={percentile} onClose={() => setOpen(null)} />}
-    </section>
-  );
-}

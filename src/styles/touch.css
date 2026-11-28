@@ -44,8 +44,11 @@ summary,
 .mini-list button:active,
 .picker-panel li label:active,
 .topic label:active,
-.paths a:active {
+.pick-list button:active {
   background: var(--brand-soft);
+}
+.quick a:active {
+  transform: scale(0.97);
 }
 .tabbar a:active {
   background: var(--surface-2);

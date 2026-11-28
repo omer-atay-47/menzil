@@ -39,7 +39,8 @@ yukarıdaki `http` Wi-Fi adresinde çalışmaz. Yayındaki adresi telefonda açt
 
 | Ekran | İşlevi |
 | --- | --- |
-| Ana sayfa | Sıranı ya da puanını yaz, aday dağılımında yerini ve yetişebildiğin programları gör. |
+| Ana sayfa | Öteki ekranlara kısayollar; sıranı ya da puanını yazıp aday dağılımında yerini gör. |
+| Taban sorgula | Üniversiteyi yaz, bölümü seç: son yerleşenin puanı, sırası, netleri ve 4 yıllık geçmişi. |
 | Üniversiteler | Puan türü, bölüm, şehir, üniversite, burs, dil ve öğretim türüne göre arama; 4 yıllık taban eğilimi. |
 | Program paneli | Taban sırası ve puanı, kontenjan, son yerleşenin netleri (senin netlerinle yan yana), ücret, kadro, kılavuz koşulları, benzer programlar. |
 | Liseler | Yüzdelik dilime göre sınavla öğrenci alan liseler; il, tür, dil, pansiyon filtreleri. |

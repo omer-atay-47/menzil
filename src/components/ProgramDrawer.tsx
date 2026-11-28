@@ -13,7 +13,7 @@ import { Drawer, StatusPill } from './ui';
 
 const TESTS = new Map(YKS_SECTIONS.flatMap((s) => s.tests.map((t) => [t.id, { ...t, section: s.id }])));
 
-function LastNetsTable({ program, meta }: { program: Program; meta: Meta }) {
+export function LastNetsTable({ program, meta }: { program: Program; meta: Meta }) {
   const { data } = useResource(loadNets);
   const answers = useStore((s) => s.yks.answers);
   const entry = data?.[program.code];

@@ -9,6 +9,7 @@ import { Calculator } from './pages/Calculator';
 import { Compare } from './pages/Compare';
 import { Guide } from './pages/Guide';
 import { Home } from './pages/Home';
+import { Lookup } from './pages/Lookup';
 import { MyList } from './pages/MyList';
 import { Schools } from './pages/Schools';
 import { Universities } from './pages/Universities';
@@ -24,6 +25,7 @@ const NAV = [
 
 const PAGES = {
   '/': Home,
+  '/sorgula': Lookup,
   '/universite': Universities,
   '/lise': Schools,
   '/hesapla': Calculator,
@@ -90,7 +92,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
     const current = NAV.find((n) => n.path === path);
-    const label = path === '/karsilastir' ? 'Karşılaştır' : current?.label;
+    const label = path === '/karsilastir' ? 'Karşılaştır' : path === '/sorgula' ? 'Taban sorgula' : current?.label;
     document.title = path === '/' || !label ? 'Menzil: puanın nereye uzanıyor?' : `${label} | Menzil`;
   }, [path]);
 
