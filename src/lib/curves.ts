@@ -1,4 +1,9 @@
-import type { Curve } from './types';
+import { formatInt } from './format';
+import { TYPE_LABEL, type Curve, type ScoreType } from './types';
+
+/** 2026 eğrisinin kapsamadığı kadar büyük bir sıra yazıldığında gösterilen açıklama. */
+export const beyondText = (curve: Curve, type: ScoreType) =>
+  `${TYPE_LABEL[type]} puan türünde 2026’da yaklaşık ${formatInt(curve[0][1])} aday sıralandı; yazdığın sıra bundan büyük. Sıranı kontrol et.`;
 
 /**
  * Puana karşılık gelen sıra ya da yüzdelik dilim.

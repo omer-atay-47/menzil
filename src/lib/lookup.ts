@@ -1,20 +1,6 @@
 // "Bu üniversitenin bu bölümü kaç puanla kapattı?" sorusunun arama ve sıralama mantığı.
-import { compareTr, fold } from './text';
+import { ALIASES, compareTr, fold, matches } from './text';
 import type { Program, UniType } from './types';
-
-/** Herkesin kullandığı kısaltmalar → resmî adda geçen sözler (sadeleştirilmiş yazımla) */
-const ALIASES: Record<string, string> = {
-  odtu: 'orta dogu teknik',
-  itu: 'istanbul teknik',
-  ytu: 'yildiz teknik',
-  ktu: 'karadeniz teknik',
-  gtu: 'gebze teknik',
-  deu: 'dokuz eylul',
-  iyte: 'izmir yuksek teknoloji',
-  esogu: 'eskisehir osmangazi',
-  omu: 'ondokuz mayis',
-  comu: 'onsekiz mart',
-};
 
 export interface UniEntry {
   name: string;
@@ -48,22 +34,46 @@ export function indexUniversities(programs: Program[]): UniEntry[] {
     .sort((a, b) => compareTr(a.name, b.name));
 }
 
+const FILLER = ['universitesi', 'universite', 'uni'];
+
 /** Adı uyanlar önce, yalnız şehri uyanlar sonra. Boş sorguda sonuç yok. */
 export function findUniversities(index: UniEntry[], query: string): UniEntry[] {
   const words = fold(query)
     .split(/\s+/)
-    .filter((word) => word && word !== 'universitesi' && word !== 'universite' && word !== 'uni')
-    .flatMap((word) => (ALIASES[word] ?? word).split(' '));
+    .filter((word) => word && !FILLER.includes(word));
   if (!words.length) return [];
+  const wanted = words.join(' ');
+  const start = words.map((word) => ALIASES[word]?.[0] ?? word).join(' ');
   const scored: { entry: UniEntry; score: number }[] = [];
   for (const entry of index) {
-    const inName = words.every((word) => entry.key.includes(word));
-    const place = `${entry.key} ${fold(entry.cities.join(' '))}`;
-    if (!inName && !words.every((word) => place.includes(word))) continue;
-    // 0: adı sorguyla başlıyor, 1: sözler adında geçiyor, 2: şehirle birlikte uyuyor
-    scored.push({ entry, score: !inName ? 2 : entry.key.startsWith(words.join(' ')) ? 0 : 1 });
+    const inName = matches(entry.key, wanted);
+    if (!inName && !matches(`${entry.key} ${fold(entry.cities.join(' '))}`, wanted)) continue;
+    // 0: adı bu sözlerle başlıyor ("Koç"), 1: ilk sözcük daha uzun ("Kocaeli"), 2: adında geçiyor, 3: şehirle uyuyor
+    const score = !inName ? 3 : `${entry.key} `.startsWith(`${start} `) ? 0 : entry.key.startsWith(start) ? 1 : 2;
+    scored.push({ entry, score });
   }
   return scored.sort((a, b) => a.score - b.score).map((s) => s.entry);
+}
+
+/** Bölüm aramasında bakılan metin */
+export const programText = (p: Program) => fold(`${p.group} ${p.extra} ${p.faculty} ${p.type}`);
+
+/**
+ * "hacettepe tıp" gibi aramalar: bütün sözler üniversiteye uymuyorsa baştakiler üniversite,
+ * kalanı bölüm sayılır ve o bölümü olan üniversiteler döner.
+ */
+export function searchLookup(index: UniEntry[], query: string): { found: UniEntry[]; department: string } {
+  const all = findUniversities(index, query);
+  if (all.length) return { found: all, department: '' };
+  const words = query.trim().split(/\s+/);
+  for (let cut = words.length - 1; cut > 0; cut--) {
+    const department = words.slice(cut).join(' ');
+    const found = findUniversities(index, words.slice(0, cut).join(' ')).filter((entry) =>
+      entry.programs.some((p) => matches(programText(p), department)),
+    );
+    if (found.length) return { found, department };
+  }
+  return { found: [], department: '' };
 }
 
 /** Taban oluşan en yeni yılın sırası (0 = en yeni yıl); hiç oluşmadıysa -1. */

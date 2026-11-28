@@ -1262,19 +1262,36 @@ input:checked + .bubble {
   }
 }
 
-/* ── Yazdırma: yalnızca tercih listesi ──────────────────── */
 @media (max-width: 720px) {
+  /* Dört yıl düğmesi dar ekranda alt satıra taşmasın */
+  .result-card .segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .result-card .segmented button {
+    padding-inline: 4px;
+  }
   .compare {
     min-width: 560px;
   }
   .compare thead td {
     width: 108px;
   }
+  /* Etiket sütunu yana kaydırınca yerinde kalır. Sol boşluk panelde değil sütunun içinde:
+     panelde olursa kayan sütunlar o boşluktan görünür. */
+  .table-scroll.panel {
+    padding-left: 0;
+  }
+  .compare thead td,
   .compare tbody th {
     position: sticky;
     left: 0;
     z-index: 1;
+    padding-left: 16px;
     background: var(--surface);
+  }
+  .compare tbody th {
     white-space: normal;
     font-size: 0.78rem;
     padding-right: 10px;
@@ -1287,6 +1304,7 @@ input:checked + .bubble {
   }
 }
 
+/* ── Yazdırma: yalnızca tercih listesi ──────────────────── */
 @media print {
   :root,
   :root[data-theme='dark'] {

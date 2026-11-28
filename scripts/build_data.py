@@ -42,8 +42,18 @@ def tr_upper(text):
     return text.replace("i", "İ").replace("ı", "I").upper()
 
 
-KEEP_UPPER = {"KKTC", "TOBB", "MEF", "T.C.", "TED", "OSTİM", "SANKO", "II", "III", "MSB", "ETÜ"}
+KEEP_UPPER = {
+    "KKTC", "TOBB", "MEF", "T.C.", "TED", "OSTİM", "SANKO", "II", "III", "MSB", "ETÜ",
+    "KTO", "İTÜ", "ODTÜ", "ASBÜ", "OSB",
+}
 KEEP_LOWER = {"ve", "ile"}
+
+# Kılavuzdaki program adlarında büyük/küçük harfi bozulmuş yabancı adlar
+NAME_FIXES = [
+    ("((uolp-", "(UOLP-"),
+    ("(suny Albany)", "(SUNY Albany)"),
+    ("North Carolına Wılmıngton Üniversitesi (uncw)", "North Carolina Wilmington Üniversitesi (UNCW)"),
+]
 
 
 def tr_title(text):
@@ -54,9 +64,24 @@ def tr_title(text):
         low = tr_lower(w)
         if low in KEEP_LOWER and match.start() > 0:
             return low
+        # Tamlama eki küçük kalır: "Bezm-i Âlem", "Ahmed-i Hani"
+        if low == "i" and match.string[match.start() - 1 : match.start()] == "-":
+            return low
         return tr_upper(low[0]) + low[1:]
 
     return re.sub(r"T\.C\.|[^\s()/\-,.&]+", word, " ".join(text.split()))
+
+
+def program_extra(full, group):
+    """Program adından bölüm adı atıldıktan sonra kalan ek (dil, burs, yerleşke)."""
+    for wrong, right in NAME_FIXES:
+        full = full.replace(wrong, right)
+
+    # İki alan "Zeka" / "Zekâ" gibi yalnız şapkada ayrışabiliyor
+    def plain(text):
+        return tr_lower(text).replace("â", "a")
+
+    return full[len(group) :].strip() if plain(full[: len(group)]) == plain(group) else full
 
 
 class Index:
@@ -159,7 +184,7 @@ def build_universities():
 
         group = p["birimGrupAdi"].strip()
         full = p["birimAdi"].strip()
-        extra = full[len(group):].strip() if full.startswith(group) else full
+        extra = program_extra(full, group)
 
         ranks, scores = [], []
         for suffix in ("", "1", "2", "3"):

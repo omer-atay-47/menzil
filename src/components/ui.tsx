@@ -84,10 +84,12 @@ export function SearchField({
   value,
   onChange,
   placeholder,
+  label = placeholder,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  label?: string;
 }) {
   return (
     <label className="search">
@@ -96,7 +98,8 @@ export function SearchField({
         type="search"
         value={value}
         placeholder={placeholder}
-        aria-label={placeholder}
+        aria-label={label}
+        title={label}
         enterKeyHint="search"
         autoCorrect="off"
         autoComplete="off"
@@ -231,13 +234,20 @@ export function Drawer({
   onClose,
   children,
   footer,
+  contentKey,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** Değişince içerik başa kaydırılır (panel açıkken başka kayda geçmek) */
+  contentKey?: string | number;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
+  }, [contentKey]);
   useEffect(() => {
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
@@ -295,7 +305,9 @@ export function Drawer({
             <X size={20} />
           </button>
         </header>
-        <div className="drawer-content">{children}</div>
+        <div className="drawer-content" ref={content}>
+          {children}
+        </div>
         {footer && <footer>{footer}</footer>}
       </div>
     </dialog>,
@@ -336,19 +348,28 @@ let announce: (message: string) => void = () => {};
 export const toast = (message: string) => announce(message);
 
 export function Toaster() {
-  const [message, setMessage] = useState('');
+  // Metin kaybolurken yerinde kalır; yoksa sönen kutu bir an boş görünür
+  const [message, setMessage] = useState({ text: '', visible: false });
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let timer = 0;
     announce = (text) => {
-      setMessage(text);
+      const element = box.current;
+      // Açık panel (modal dialog) tarayıcının en üst katmanındadır; bildirim de o katmana yeniden eklenir
+      if (element?.showPopover) {
+        if (element.matches(':popover-open')) element.hidePopover();
+        element.showPopover();
+        void element.offsetWidth; // geçiş görünsün diye ilk durum hesaplatılır
+      }
+      setMessage({ text, visible: true });
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setMessage(''), 2600);
+      timer = window.setTimeout(() => setMessage({ text, visible: false }), 2600);
     };
     return () => window.clearTimeout(timer);
   }, []);
   return (
-    <div className={`toast${message ? ' is-visible' : ''}`} role="status">
-      {message}
+    <div ref={box} popover="manual" className={`toast${message.visible ? ' is-visible' : ''}`} role="status">
+      {message.text}
     </div>
   );
 }

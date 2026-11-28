@@ -788,16 +788,23 @@ details p {
 }
 .toast {
   position: fixed;
+  /* popover'ın tarayıcı varsayılanlarını (ortalama, çerçeve) sıfırlar */
+  inset: auto;
   left: 50%;
   bottom: 24px;
   z-index: 60;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
   padding: 11px 20px;
+  border: 0;
+  overflow: visible;
   border-radius: 999px;
   background: var(--ink);
   color: var(--surface);
   font-weight: 700;
   font-size: 0.875rem;
-  white-space: nowrap;
+  text-align: center;
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 12px);
@@ -806,6 +813,11 @@ details p {
 .toast.is-visible {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+/* Panel açıkken üstte durur: alttaki düğmelerin yüksekliği ekrana göre değişir, onları örtmesin */
+html.locked .toast {
+  top: calc(12px + env(safe-area-inset-top));
+  bottom: auto;
 }
 
 /* ── Küçük ekran ────────────────────────────────────────── */

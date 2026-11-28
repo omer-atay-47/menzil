@@ -20,7 +20,8 @@ export function LastNetsTable({ program, meta }: { program: Program; meta: Meta 
   if (!entry) return null;
   const [year, obp, nets] = entry;
   const ids = meta.yks.typeTests[program.type];
-  const hasMine = ids.some((id) => answers[id]?.correct);
+  const entered = (id: string) => !!(answers[id]?.correct || answers[id]?.wrong);
+  const hasMine = ids.some(entered);
   return (
     <section>
       <h3>Son yerleşen adayın netleri ({year})</h3>
@@ -43,7 +44,13 @@ export function LastNetsTable({ program, meta }: { program: Program; meta: Meta 
                   {test.label}
                 </th>
                 <td>{formatNumber(nets[i])}</td>
-                {hasMine && <td className={mine >= nets[i] ? 'good' : 'bad'}>{formatNumber(mine)}</td>}
+                {/* Girilmemiş test 0 net sayılmaz */}
+                {hasMine &&
+                  (entered(id) ? (
+                    <td className={mine >= nets[i] ? 'good' : 'bad'}>{formatNumber(mine)}</td>
+                  ) : (
+                    <td>—</td>
+                  ))}
               </tr>
             );
           })}
@@ -99,6 +106,7 @@ export function ProgramDrawer({
   return (
     <Drawer
       title={program.group}
+      contentKey={program.code}
       onClose={onClose}
       footer={
         <>

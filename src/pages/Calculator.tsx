@@ -210,7 +210,7 @@ function Yks({ meta }: { meta: Meta }) {
             </section>
           );
         })}
-        <button type="button" className="link-button" onClick={() => setYks({ answers: {}, diploma: '' })}>
+        <button type="button" className="link-button" onClick={() => setYks({ answers: {} })}>
           <RotateCcw size={15} aria-hidden /> Tüm netleri sıfırla
         </button>
       </div>
@@ -477,7 +477,11 @@ function Converter({ meta }: { meta: Meta }) {
                 <tr key={year}>
                   <th scope="row">{year}</th>
                   <td>
-                    {from === 'puan' ? formatInt(valueAtScore(curve, value)) : formatScore(scoreAtValue(curve, value))}
+                    {from === 'puan'
+                      ? formatInt(valueAtScore(curve, value))
+                      : value > curve[0][1]
+                        ? `O yıl yaklaşık ${formatInt(curve[0][1])} aday sıralandı`
+                        : formatScore(scoreAtValue(curve, value))}
                   </td>
                 </tr>
               );

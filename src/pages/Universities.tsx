@@ -8,7 +8,7 @@ import { downloadCsv } from '../lib/export';
 import { filterPrograms, readProgramFilters, type ProgramFilters, type ReachFilter } from '../lib/filters';
 import { formatInt, formatScore } from '../lib/format';
 import { useCanDownload } from '../lib/host';
-import { scoreAtValue } from '../lib/curves';
+import { beyondText, scoreAtValue } from '../lib/curves';
 import { navigate, setParams, useRoute } from '../lib/router';
 import { setRank, setYks, useStore } from '../lib/store';
 import { compareTr } from '../lib/text';
@@ -126,7 +126,9 @@ export function Universities({ meta }: { meta: Meta }) {
     () => (data ? filterPrograms(data.programs, type, rank, deferred) : []),
     [data, type, rank, deferred],
   );
-  useEffect(() => setLimit(PAGE), [type, rank, deferred]);
+  // Program paneli açılıp kapanınca (?p) liste başa dönmesin: yalnız süzgeçler değişince sıfırlanır
+  const filterKey = JSON.stringify(deferred);
+  useEffect(() => setLimit(PAGE), [type, rank, filterKey]);
 
   // Adres çubuğundaki ?p=kod açık program panelini tutar; geri tuşu kapatır.
   const open = data?.byCode.get(Number(params.get('p'))) ?? null;
@@ -136,6 +138,7 @@ export function Universities({ meta }: { meta: Meta }) {
   };
 
   const active = FILTER_KEYS.filter((key) => params.get(key)).length;
+  const curve = meta.yks.rankCurves[2026][type];
 
   if (!data) return <Loading error={error} retry={retry} label="21 bin program yükleniyor" />;
 
@@ -166,9 +169,11 @@ export function Universities({ meta }: { meta: Meta }) {
             />
           </label>
           <p className="muted">
-            {rank
-              ? `2026’da yaklaşık ${formatScore(scoreAtValue(meta.yks.rankCurves[2026][type], rank))} yerleştirme puanı.`
-              : 'Sıranı yazınca her programın yanında durumun görünür.'}{' '}
+            {!rank
+              ? 'Sıranı yazınca her programın yanında durumun görünür.'
+              : rank > curve[0][1]
+                ? beyondText(curve, type)
+                : `2026’da yaklaşık ${formatScore(scoreAtValue(curve, rank))} yerleştirme puanı.`}{' '}
             <a href="#/hesapla">Netlerinden hesapla</a>
           </p>
         </div>
@@ -183,7 +188,8 @@ export function Universities({ meta }: { meta: Meta }) {
             <SearchField
               value={filters.query}
               onChange={(q) => setParams({ q: q || null })}
-              placeholder="Bölüm, üniversite, şehir ya da program kodu"
+              placeholder="Bölüm, üniversite, şehir"
+              label="Bölüm, üniversite, şehir ya da program kodu ara"
             />
             <button type="button" className="button button-quiet filter-toggle" onClick={() => setPanel(true)}>
               <SlidersHorizontal size={18} /> Filtreler{active ? ` (${active})` : ''}

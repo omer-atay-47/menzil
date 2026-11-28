@@ -36,8 +36,14 @@ export function readProgramFilters(params: URLSearchParams, hasRank: boolean): P
     special: params.get('ozel') === '1',
     accredited: params.get('akr') === '1',
     reach: (params.get('durum') as ReachFilter) || (hasRank ? 'menzil' : 'hepsi'),
-    sort: (params.get('sirala') as ProgramSort) || 'taban',
+    sort: readSort<ProgramSort>(params, hasRank),
   };
+}
+
+/** "Bana en yakın" sıralaması sıra (ya da dilim) yoksa anlamsızdır. */
+function readSort<T extends string>(params: URLSearchParams, hasValue: boolean): T {
+  const sort = params.get('sirala');
+  return (!sort || (sort === 'yakin' && !hasValue) ? 'taban' : sort) as T;
 }
 
 function reachAllows(filter: ReachFilter, status: Status) {
@@ -116,7 +122,7 @@ export function readSchoolFilters(params: URLSearchParams, hasPercentile: boolea
     languages: list(params, 'dil'),
     boarding: (params.get('pansiyon') as 'K' | 'E') || '',
     reach: (params.get('durum') as ReachFilter) || (hasPercentile ? 'menzil' : 'hepsi'),
-    sort: (params.get('sirala') as SchoolSort) || 'taban',
+    sort: readSort<SchoolSort>(params, hasPercentile),
   };
 }
 

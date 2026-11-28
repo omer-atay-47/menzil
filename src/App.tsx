@@ -78,7 +78,7 @@ export function App() {
   const listed = useStore((s) => s.list.yks.length + s.list.lgs.length);
   const compare = useStore((s) => s.compare.length);
   const meta = useResource(loadMeta);
-  const Page = PAGES[path as keyof typeof PAGES] ?? Home;
+  const Page = Object.hasOwn(PAGES, path) ? PAGES[path as keyof typeof PAGES] : Home;
 
   useEffect(() => {
     applyTheme(theme);
@@ -130,7 +130,8 @@ export function App() {
         </p>
         <a href="#/rehber">Veri kaynakları ve yöntem</a>
       </footer>
-      {compare > 0 && path === '/universite' && (
+      {/* Karşılaştırmaya ekleme düğmesi olan her ekranda oraya giden yol görünür */}
+      {compare > 0 && ['/universite', '/sorgula', '/listem'].includes(path) && (
         <a className="compare-fab" href="#/karsilastir">
           <GitCompareArrows size={18} aria-hidden /> {compare} programı karşılaştır
         </a>

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { RankRidge } from '../components/RankRidge';
 import { Loading, NumberInput, Segmented } from '../components/ui';
 import { programStatus, schoolStatus } from '../lib/chance';
-import { scoreAtValue, valueAtScore } from '../lib/curves';
+import { beyondText, scoreAtValue, valueAtScore } from '../lib/curves';
 import { loadSchools, loadUni, useResource } from '../lib/data';
 import { formatInt, formatPct, formatScore } from '../lib/format';
 import { navigate } from '../lib/router';
@@ -90,7 +90,8 @@ function YksHero({ meta }: { meta: Meta }) {
     let open = 0;
     let edge = 0;
     for (const p of uni.data.programs) {
-      if (p.type !== type) continue;
+      // Liste ekranı gibi: herkese açık olmayan özel kontenjanlar sayılmaz
+      if (p.type !== type || p.special) continue;
       const status = programStatus(p, rank);
       if (status === 'rahat' || status === 'yetiyor') open++;
       else if (status === 'sinirda') edge++;
@@ -149,12 +150,10 @@ function YksHero({ meta }: { meta: Meta }) {
               <button
                 type="button"
                 className="button button-you"
-                onClick={() => {
-                  setRank(type, rank);
-                  navigate('/universite');
-                }}
+                // Örnek sıra kullanıcının sırası olarak kaydedilmez
+                onClick={() => navigate('/universite')}
               >
-                Programları gör
+                {saved ? 'Programları gör' : 'Tüm programları gör'}
               </button>
             </>
           ) : (
@@ -164,9 +163,11 @@ function YksHero({ meta }: { meta: Meta }) {
       </div>
       <RankRidge curve={curve} rank={rank} onChange={(value) => setRank(type, value)} milestones={MILESTONES[type]} />
       <p className="hero-note">
-        {saved
-          ? `${TYPE_LABEL[type]} puan türünde ${formatInt(rank)}. sıra, 2026’da yaklaşık ${formatScore(scoreAtValue(curve, rank))} yerleştirme puanı.`
-          : `Örnek olarak ${formatInt(rank)}. sıra gösteriliyor. Kendi sıranı yaz ya da pembe işareti sürükle.`}{' '}
+        {!saved
+          ? `Örnek olarak ${formatInt(rank)}. sıra gösteriliyor. Kendi sıranı yaz ya da pembe işareti sürükle.`
+          : rank > curve[0][1]
+            ? beyondText(curve, type)
+            : `${TYPE_LABEL[type]} puan türünde ${formatInt(rank)}. sıra, 2026’da yaklaşık ${formatScore(scoreAtValue(curve, rank))} yerleştirme puanı.`}{' '}
         <a href="#/hesapla">Sıranı bilmiyorsan netlerinden hesapla</a>
       </p>
     </>
@@ -232,12 +233,9 @@ function LgsHero({ meta }: { meta: Meta }) {
               <button
                 type="button"
                 className="button button-you"
-                onClick={() => {
-                  setLgs({ percentile });
-                  navigate('/lise');
-                }}
+                onClick={() => navigate('/lise')}
               >
-                Liseleri gör
+                {saved ? 'Liseleri gör' : 'Tüm liseleri gör'}
               </button>
             </>
           ) : (

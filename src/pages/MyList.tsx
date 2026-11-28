@@ -20,6 +20,7 @@ interface Entry {
   subtitle: string;
   figure: string;
   base: number;
+  group?: string;
   status: Status | null;
   code: string;
   open: () => void;
@@ -64,8 +65,9 @@ function YksList({ meta }: { meta: Meta }) {
         title: `${p.group} ${p.extra}`,
         subtitle: `${p.uni}, ${p.city}`,
         figure: p.ranks[0] ? `${p.type} ${formatInt(p.ranks[0])}` : `${p.type}, taban yok`,
+        base: p.ranks[0],
         // Farklı puan türleri birbiriyle karşılaştırılmasın
-        base: p.type === uni.data!.byCode.get(list[0])?.type ? p.ranks[0] : 0,
+        group: p.type,
         status: rank ? programStatus(p, rank) : null,
         code: String(code),
         open: () => setOpen(p),
@@ -162,7 +164,7 @@ function ListView({
     );
   }
   const warnings = reviewList(
-    entries.map((e) => ({ name: e.title.trim(), status: e.status, base: e.base })),
+    entries.map((e) => ({ name: e.title.trim(), status: e.status, base: e.base, group: e.group })),
     limit,
   );
   const assessed = entries.filter((e) => e.status);

@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { reviewList } from '../src/lib/advice';
 import { programStatus, schoolStatus, trendOf } from '../src/lib/chance';
 import { scoreAtValue, valueAtScore } from '../src/lib/curves';
 import { decodeSchools, decodeUni } from '../src/lib/data';
 import { toCsv } from '../src/lib/export';
-import { cost } from '../src/lib/filters';
+import { cost, readProgramFilters, readSchoolFilters } from '../src/lib/filters';
 import { parseNumber } from '../src/lib/format';
-import { findUniversities, indexUniversities, inYear, latestBase } from '../src/lib/lookup';
+import { findUniversities, indexUniversities, inYear, latestBase, searchLookup } from '../src/lib/lookup';
 import { computeLgs, computeYks, netOf, type Answers } from '../src/lib/scoring';
 import { fold, matches } from '../src/lib/text';
 import { SCORE_TYPES, type Meta, type Program, type School } from '../src/lib/types';
@@ -139,6 +140,39 @@ describe('durum ve eğilim', () => {
   });
 });
 
+describe('liste denetimi', () => {
+  const texts = (items: Parameters<typeof reviewList>[0]) => reviewList(items, 24).map((w) => w.text).join(' ');
+
+  it('sırası girilmemiş tercih ötekilerin denetimini engellemez', () => {
+    const result = texts([
+      { name: 'A', status: 'baraj', base: 100, group: 'SAY' },
+      { name: 'B', status: null, base: 200, group: 'EA' },
+    ]);
+    expect(result).toContain('1 tercihin puan türünde sıran girilmediği');
+    expect(result).toContain('başarı sırası şartını');
+    expect(texts([{ name: 'B', status: null, base: 200 }])).toContain('Sıranı ya da dilimini girersen');
+  });
+
+  it('taban sırasını yalnız aynı puan türünde karşılaştırır', () => {
+    const list = (group: string) =>
+      texts([
+        { name: 'Güvenli', status: 'rahat', base: 90000, group: 'SAY' },
+        { name: 'Üst', status: 'zor', base: 1000, group },
+      ]);
+    expect(list('SAY')).toContain('rahat bir tercih');
+    expect(list('EA')).not.toContain('rahat bir tercih');
+  });
+});
+
+describe('sıralama parametresi', () => {
+  it('sıra yokken “en yakından” yerine tabana göre sıralar', () => {
+    const params = new URLSearchParams('sirala=yakin');
+    expect(readProgramFilters(params, false).sort).toBe('taban');
+    expect(readProgramFilters(params, true).sort).toBe('yakin');
+    expect(readSchoolFilters(params, false).sort).toBe('taban');
+  });
+});
+
 describe('taban sorgulama', () => {
   const index = indexUniversities(uni.programs);
   const first = (query: string) => findUniversities(index, query)[0]?.name;
@@ -164,6 +198,31 @@ describe('taban sorgulama', () => {
     expect(findUniversities(index, '  ')).toEqual([]);
     expect(findUniversities(index, 'üniversitesi')).toEqual([]);
     expect(findUniversities(index, 'qqqq')).toEqual([]);
+  });
+
+  it('başka kısaltmaları tanır; kısa adı daha uzun addan önce sıralar', () => {
+    expect(first('boün')).toBe('Boğaziçi Üniversitesi');
+    expect(first('tobb etü')).toBe('TOBB Ekonomi ve Teknoloji Üniversitesi');
+    expect(first('gsü')).toBe('Galatasaray Üniversitesi');
+    expect(first('koç')).toBe('Koç Üniversitesi');
+    expect(findUniversities(index, 'itü').map((e) => e.name)).toEqual(['İstanbul Teknik Üniversitesi']);
+  });
+
+  it('“üniversite bölüm” aramasında kalan sözü bölüm sayar', () => {
+    const result = searchLookup(index, 'hacettepe tıp');
+    expect(result.found[0].name).toBe('Hacettepe Üniversitesi');
+    expect(result.department).toBe('tıp');
+    expect(searchLookup(index, 'hacettepe').department).toBe('');
+    expect(searchLookup(index, 'qqqq tıp').found).toEqual([]);
+  });
+
+  it('program aramasında kısaltma yalnız o üniversiteyi getirir', () => {
+    const names = (query: string) => [
+      ...new Set(uni.programs.filter((p) => matches(p.search, query)).map((p) => p.uni)),
+    ];
+    expect(names('itü')).toEqual(['İstanbul Teknik Üniversitesi']);
+    expect(names('odtü')).toEqual(['Orta Doğu Teknik Üniversitesi']);
+    expect(uni.programs.some((p) => matches(p.search, 'odtü') && p.city === 'Ankara')).toBe(true);
   });
 
   it('taban oluşan en yeni yılı bulur', () => {
@@ -196,6 +255,12 @@ describe('veri dosyaları', () => {
   });
   it('üniversite adında şehir tekrar etmez', () => {
     expect(uni.programs.filter((p) => p.uni.endsWith(`(${p.city})`))).toEqual([]);
+  });
+  it('bölüm adı ekte yinelenmez, ad yazımları bozulmaz', () => {
+    const simple = (text: string) => fold(text).replace(/[^a-z0-9]/g, '');
+    expect(uni.programs.filter((p) => p.extra && simple(p.extra).startsWith(simple(p.group)))).toEqual([]);
+    const text = uni.programs.map((p) => `${p.uni}|${p.faculty}|${p.extra}`).join('\n');
+    expect(text).not.toMatch(/\(\(|-İ |İtü|Odtü|Kto |Wılm|\(uolp|\(suny/);
   });
   it('devletin ücretli programlarını ücretsiz saymaz', () => {
     const paid = uni.programs.filter((p) => p.uniType === 'DEVLET' && p.scholarship.startsWith('%'));

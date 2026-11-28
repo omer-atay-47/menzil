@@ -7,10 +7,10 @@ import { toggleProgram } from '../lib/actions';
 import { programStatus } from '../lib/chance';
 import { loadUni, useResource } from '../lib/data';
 import { formatInt, formatScore } from '../lib/format';
-import { findUniversities, indexUniversities, inYear, latestBase, type UniEntry } from '../lib/lookup';
+import { indexUniversities, inYear, latestBase, programText, searchLookup, type UniEntry } from '../lib/lookup';
 import { navigate, useRoute } from '../lib/router';
 import { useStore } from '../lib/store';
-import { fold, matches } from '../lib/text';
+import { matches } from '../lib/text';
 import type { Meta, Program, UniData } from '../lib/types';
 
 const SHOWN = 25;
@@ -20,7 +20,8 @@ export function Lookup({ meta }: { meta: Meta }) {
   const { params } = useRoute();
   const uni = useResource(loadUni);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('');
+  // Bölüm araması seçilen üniversiteye aittir; başka üniversitede boş başlar
+  const [search, setSearch] = useState({ name: '', text: '' });
   const index = useMemo(() => (uni.data ? indexUniversities(uni.data.programs) : []), [uni.data]);
 
   const name = params.get('u');
@@ -32,9 +33,11 @@ export function Lookup({ meta }: { meta: Meta }) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [name, code]);
-  useEffect(() => {
-    setFilter('');
-  }, [name]);
+
+  const pick = (university: string, department: string) => {
+    setSearch({ name: university, text: department });
+    navigate('/sorgula', { u: university });
+  };
 
   return (
     <div className="lookup">
@@ -42,9 +45,14 @@ export function Lookup({ meta }: { meta: Meta }) {
       {!uni.data ? (
         <Loading error={uni.error} retry={uni.retry} label="Üniversiteler yükleniyor" />
       ) : !chosen ? (
-        <PickUniversity index={index} query={query} onQuery={setQuery} />
+        <PickUniversity index={index} query={query} onQuery={setQuery} onPick={pick} />
       ) : !program ? (
-        <PickProgram meta={meta} entry={chosen} filter={filter} onFilter={setFilter} />
+        <PickProgram
+          meta={meta}
+          entry={chosen}
+          filter={search.name === chosen.name ? search.text : ''}
+          onFilter={(text) => setSearch({ name: chosen.name, text })}
+        />
       ) : (
         <Answer key={program.code} meta={meta} data={uni.data} entry={chosen} program={program} />
       )}
@@ -56,12 +64,14 @@ function PickUniversity({
   index,
   query,
   onQuery,
+  onPick,
 }: {
   index: UniEntry[];
   query: string;
   onQuery: (query: string) => void;
+  onPick: (university: string, department: string) => void;
 }) {
-  const found = useMemo(() => findUniversities(index, query), [index, query]);
+  const { found, department } = useMemo(() => searchLookup(index, query), [index, query]);
   return (
     <>
       <p className="muted">Üniversitenin adını yaz, listeden seç.</p>
@@ -70,7 +80,7 @@ function PickUniversity({
         <ul className="pick-list">
           {found.slice(0, SHOWN).map((entry) => (
             <li key={entry.name}>
-              <button type="button" onClick={() => navigate('/sorgula', { u: entry.name })}>
+              <button type="button" onClick={() => onPick(entry.name, department)}>
                 <span>
                   <strong>{entry.name}</strong>
                   <small>
@@ -85,6 +95,7 @@ function PickUniversity({
       )}
       <p className="muted" role="status">
         {query && !found.length && 'Bu ada uyan üniversite bulunamadı. Adın bir bölümünü yazmayı dene.'}
+        {department && `“${department}” araması, seçtiğin üniversitenin bölümlerine uygulanır. `}
         {found.length > SHOWN && `${formatInt(found.length - SHOWN)} üniversite daha var; aramayı daralt.`}
       </p>
     </>
@@ -102,10 +113,7 @@ function PickProgram({
   filter: string;
   onFilter: (filter: string) => void;
 }) {
-  const searchable = useMemo(
-    () => entry.programs.map((p) => ({ p, text: fold(`${p.group} ${p.extra} ${p.faculty} ${p.type}`) })),
-    [entry],
-  );
+  const searchable = useMemo(() => entry.programs.map((p) => ({ p, text: programText(p) })), [entry]);
   const shown = searchable.filter((item) => matches(item.text, filter));
   return (
     <>
